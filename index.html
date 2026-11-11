@@ -18,11 +18,11 @@
     <link rel="stylesheet" href="https://jehlp.net/site-theme/v2/base.css?v=20261009-reading-folio">
     <link rel="stylesheet" href="https://jehlp.net/site-theme/v2/components.css">
     <script src="https://jehlp.net/site-theme/v2/components.js" defer></script>
-    <link rel="stylesheet" href="assets/styles.css?v=20261031a">
+    <link rel="stylesheet" href="assets/styles.css?v=20261111a">
     <script src="assets/vendor/d3-array.min.js" defer></script>
     <script src="assets/vendor/d3-geo.min.js" defer></script>
     <script src="assets/vendor/topojson-client.min.js" defer></script>
-    <script src="assets/app.js?v=20261031a" defer></script>
+    <script src="assets/app.js?v=20261111a" defer></script>
   </head>
   <body data-site-tone="teal">
     <a class="skip-link" href="#country-select">Skip to the country list</a>
@@ -39,7 +39,7 @@
 
     <main id="main" class="atlas">
       <div class="atlas-tools">
-        <label class="ui-field country-field" for="country-select">Country
+        <label class="ui-field country-field" for="country-select"><span class="sr-only">Country</span>
           <select id="country-select" name="country" data-ui-select>
             <option value="">Select a country</option>
             <!-- countries:start -->
@@ -331,7 +331,7 @@
         </dialog>
       </div>
 
-      <p class="globe-help" id="globe-help">Drag the globe to turn it. Scroll or pinch to zoom. Click a country to see its data. When the globe has focus, use the arrow keys to turn it and + or − to zoom. Press Enter to open the country at the center. Point to a pin, a symbol or the river to see its name.</p>
+      <p class="globe-help sr-only" id="globe-help">Use the arrow keys to turn the globe and + or − to zoom. Press Enter to open the country at the center.</p>
       <noscript><p class="noscript">The globe needs JavaScript.</p></noscript>
     </main>
 

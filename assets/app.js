@@ -1034,8 +1034,7 @@
         borders: topojson.feature(simple, simple.objects.borders),
         disputed: topojson.feature(simple, simple.objects.disputed),
       };
-      const count = Object.keys(regions).length;
-      status.textContent = `${count} countries and territories.`;
+      status.textContent = "";
       document.getElementById("data-date").textContent = `Data collected on ${data.collected}.`;
       render();
       const id = location.hash.slice(1);

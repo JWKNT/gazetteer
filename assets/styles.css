@@ -98,13 +98,6 @@
 }
 .city-label { font-size: var(--text-meta, .75rem); }
 
-.globe-help {
-  max-width: 72ch;
-  margin: .6rem 0 0;
-  color: var(--muted);
-  font: var(--text-ui, .875rem)/1.6 var(--ui, var(--serif));
-}
-
 /* The country card: a non-modal dialog in the right margin of the stage, with one rule
    between it and the globe. */
 .country-card {
