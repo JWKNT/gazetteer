@@ -19,7 +19,7 @@
   --globe-limb: rgb(0 0 0 / 45%);
 }
 
-.atlas, .site-footer {
+.atlas {
   width: var(--site-frame-width, min(74rem, calc(100% - 5rem)));
   margin-inline: auto;
 }
@@ -253,7 +253,6 @@
 .city-table tbody tr.is-active { background: var(--surface-blue); }
 .city-table tbody tr:last-child td { border-bottom: 0; }
 
-.site-footer a { color: inherit; }
 .noscript { color: var(--muted); }
 
 /* On a narrow screen the card is a sheet at the bottom of the viewport. */

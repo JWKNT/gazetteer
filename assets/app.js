@@ -1035,7 +1035,6 @@
         disputed: topojson.feature(simple, simple.objects.disputed),
       };
       status.textContent = "";
-      document.getElementById("data-date").textContent = `Data collected on ${data.collected}.`;
       render();
       const id = location.hash.slice(1);
       if (regions[id]) selectRegion(id, { from: "hash" });
