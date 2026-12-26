@@ -661,14 +661,16 @@
     note.textContent = region.note ?? "";
     note.hidden = !region.note;
 
-    const facts = document.getElementById("card-facts");
+    const totals = card.querySelector(".card-totals");
+    totals.replaceChildren();
+    const facts = card.querySelector(".card-facts");
     facts.replaceChildren();
     const noData = { text: "No data", empty: true };
     const noneRecorded = { text: "None recorded", empty: true };
     if (!region.unassigned) {
-      fact(facts, "Population", region.population
+      fact(totals, "Population", region.population
         ? { figure: people(region.population.count), year: region.population.year } : noData);
-      fact(facts, "GDP", region.gdp ? { figure: money(region.gdp.usd), year: region.gdp.year } : noData);
+      fact(totals, "GDP", region.gdp ? { figure: money(region.gdp.usd), year: region.gdp.year } : noData);
       if (region.capital) fact(facts, "Capital", { text: region.capital.name, note: region.capital.note, mark: "capital" });
       if (region.government) fact(facts, "Government", { text: region.government.type, note: region.government.note });
       const founding = region.independence;

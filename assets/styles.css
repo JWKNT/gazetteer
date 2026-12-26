@@ -201,6 +201,33 @@
 .card-empty { margin: .2rem 0 0; font-size: var(--text-ui, .875rem); }
 .card-sources { margin: 1rem 0 0; padding-top: .6rem; border-top: 1px solid var(--line); }
 
+/* Keep both annual figures together, with the date attached to its own value. */
+.card-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1rem;
+  margin: 0;
+  padding-block: .6rem .7rem;
+  border-bottom: 1px solid var(--line-strong);
+}
+.card-totals:empty { display: none; }
+.card-totals dt {
+  grid-row: 1;
+  color: var(--muted);
+  font: var(--text-ui, .875rem)/1.4 var(--ui, var(--serif));
+}
+.card-totals dd { margin: .18rem 0 0; }
+.card-totals .fact-figure {
+  color: var(--blue-dark);
+  font: 700 1.125rem/1.3 var(--display);
+  text-align: start;
+  white-space: normal;
+}
+.card-totals .card-year { display: inline-block; }
+@container (max-width: 24rem) {
+  .card-totals .card-year { display: block; margin: .25rem 0 0; }
+}
+
 .card-facts {
   display: grid;
   grid-template-columns: minmax(7.5rem, 34%) minmax(0, 1fr);
