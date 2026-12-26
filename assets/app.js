@@ -726,10 +726,12 @@
     for (const key of memberships) {
       const org = organizations[key];
       const item = element("li");
-      if (/^[A-Z0-9]+$|^Mercosur$/.test(org.label) && org.label !== org.name) {
-        const abbr = element("abbr", "", org.label);
-        abbr.title = org.name;
-        item.append(abbr);
+      // The data keys include short forms for long labels such as the
+      // permanent Security Council seats. Keep those qualifiers visible.
+      if (/^[A-Za-z0-9]{2,8}$/.test(key) && key !== org.name) {
+        item.className = "org-abbreviated";
+        const name = org.label === key ? org.name : org.label;
+        item.append(element("abbr", "", key), element("span", "", name));
       } else {
         item.textContent = org.label;
       }
