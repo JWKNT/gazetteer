@@ -286,6 +286,16 @@
 .city-table tbody tr { cursor: default; }
 .city-table tbody tr.is-active { background: var(--surface-blue); }
 .city-table tbody tr:last-child td { border-bottom: 0; }
+/* In some countries none of the city estimates has a recorded year. */
+.city-table:not(:has(td.year:not(:empty))) :is(th, td):last-child { display: none; }
+.city-table:not(:has(td.year:not(:empty))) :is(th, td):nth-last-child(2) { padding-right: 0; }
+/* Give long city names the space between columns before splitting a word. */
+@container (max-width: 22rem) {
+  .city-table th, .city-table td { padding-inline: .2rem; }
+  .city-table th:first-child, .city-table td:first-child { width: 1.4rem; }
+  .city-table th { font-size: var(--text-meta, .75rem); }
+  .city-table td:nth-child(2) { overflow-wrap: anywhere; }
+}
 
 .noscript { color: var(--muted); }
 
