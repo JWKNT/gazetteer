@@ -13,6 +13,10 @@
   const cardTitle = document.getElementById("card-title");
   const cardBody = card.querySelector(".card-body");
   const cardIndex = card.querySelector(".card-index");
+  const sections = Array.from(cardIndex.querySelectorAll("button"), button => ({
+    button, target: document.getElementById(button.getAttribute("aria-controls")),
+  }));
+  let requestedSection = null;
   const readout = document.getElementById("globe-readout");
   const centerLabel = document.getElementById("globe-center");
   const zoomLabel = document.getElementById("globe-zoom");
@@ -791,7 +795,9 @@
       sources.textContent = `${gdpSource}${religionSource}${disasterSource}Cities and capital: GeoNames and Wikidata. Other values: The World Factbook and Wikidata.`;
     }
     cardIndex.hidden = Boolean(region.unassigned);
+    requestedSection = null;
     cardBody.scrollTop = 0;
+    updateCardIndex();
   }
 
   // The pin and the table respond to either pointer or keyboard input.
@@ -1013,6 +1019,24 @@
 
   /* Controls */
   document.getElementById("card-close").addEventListener("click", closeCard);
+  // A short last section can share its scroll position with the preceding one.
+  // Keep the actual choice marked until the reader moves away from that point.
+  function updateCardIndex() {
+    if (cardIndex.hidden) return;
+    const top = cardBody.scrollTop;
+    if (requestedSection && Math.abs(requestedSection.top - top) > 1) requestedSection = null;
+    const bottom = top > 0 && top + cardBody.clientHeight >= cardBody.scrollHeight - 1;
+    const current = requestedSection?.button ?? (bottom
+      ? sections.at(-1).button
+      : sections.findLast(({ target }) => target.offsetTop <= top + 12)?.button ?? sections[0].button);
+    for (const { button } of sections) {
+      if (button === current) {
+        if (!button.hasAttribute("aria-current")) button.setAttribute("aria-current", "location");
+      } else button.removeAttribute("aria-current");
+    }
+  }
+  cardBody.addEventListener("scroll", updateCardIndex, { passive: true });
+  new ResizeObserver(updateCardIndex).observe(cardBody);
   cardIndex.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
@@ -1020,6 +1044,8 @@
     const target = document.getElementById(button.getAttribute("aria-controls"));
     const start = target.id === "card-facts";
     cardBody.scrollTop = start ? 0 : target.offsetTop;
+    requestedSection = { button, top: cardBody.scrollTop };
+    updateCardIndex();
     (start ? cardBody : target).focus({ preventScroll: true });
   });
   for (const button of document.querySelectorAll("[data-zoom]")) {
