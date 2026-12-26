@@ -283,7 +283,33 @@
 .city-table td.year { color: var(--muted); font-size: var(--text-meta, .75rem); }
 .city-table th.num { font-family: var(--ui, var(--serif)); }
 .city-table th:last-child, .city-table td:last-child { padding-right: 0; }
-.city-table tbody tr { cursor: default; }
+/* Compare the figures against the largest listed city in this country. */
+.city-table .population { position: relative; padding-bottom: .5rem; }
+.city-table .population::after {
+  content: "";
+  position: absolute;
+  bottom: .2rem;
+  right: 0;
+  width: var(--share);
+  height: 2px;
+  background: var(--blue);
+  opacity: .55;
+}
+.city-table .is-active .population::after { opacity: 1; }
+.city-jump {
+  min-height: 0;
+  padding: .12rem 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: .18em;
+  overflow-wrap: anywhere;
+}
+.city-jump:is(:hover, :focus-visible) { color: var(--blue-dark); text-decoration-color: currentColor; }
 .city-table tbody tr.is-active { background: var(--surface-blue); }
 .city-table tbody tr:last-child td { border-bottom: 0; }
 /* In some countries none of the city estimates has a recorded year. */

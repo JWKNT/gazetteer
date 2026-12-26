@@ -7,6 +7,7 @@
   const status = document.getElementById("globe-status");
   const hoverLabel = document.getElementById("globe-hover");
   const cityLabel = document.getElementById("city-label");
+  const cityRows = document.getElementById("city-rows");
   const select = document.getElementById("country-select");
   const card = document.getElementById("country-card");
   const cardTitle = document.getElementById("card-title");
@@ -235,6 +236,7 @@
       markSmallRegion(selected);
       drawRiver(selected);
       drawPlaces();
+      if (activeCity >= 0 && !pointedMark) placeCityLabel();
     }
 
     // Shade the limb so the disc reads as a sphere. Close views have no visible limb.
@@ -337,10 +339,11 @@
     }
     const capitalCity = region.capital;
     const cities = region.cities ?? [];
-    for (let index = cities.length - 1; index >= 0; index--) {
+    // Draw the active pin last so nearby cities cannot cover it.
+    function pin(index) {
       const city = cities[index];
       const point = [city[4], city[3]];
-      if (!visible(point)) continue;
+      if (!visible(point)) return;
       const [x, y] = projection(point);
       if (capitalCity?.city === index) {
         drawStarPin(x, y, index + 1, index === activeCity);
@@ -350,6 +353,10 @@
         marks.push({ x, y: y - 15, r: 9.5, label: city[0], city: index });
       }
     }
+    for (let index = cities.length - 1; index >= 0; index--) {
+      if (index !== activeCity) pin(index);
+    }
+    if (cities[activeCity]) pin(activeCity);
     if (capitalCity?.at && visible(capitalCity.at)) {
       const [x, y] = projection(capitalCity.at);
       halo(() => star(x, y, 6.5, 3.4), colors.ink);
@@ -540,6 +547,8 @@
     }
     selected = id;
     activeCity = -1;
+    cityLabel.hidden = true;
+    pointedMark = null;
     fillCard(id, region);
     if (!wasOpen) toggleCard(true);
     // On a narrow screen the card covers the lower half of the viewport. Put the
@@ -739,27 +748,34 @@
     document.getElementById("exports-empty").hidden = Boolean(items.length);
     exportsYear.textContent = items.length && region.exports.year ? String(region.exports.year) : "";
 
-    const rows = document.getElementById("city-rows");
     const empty = document.getElementById("cities-empty");
     const table = document.getElementById("city-table");
-    rows.replaceChildren();
+    cityRows.replaceChildren();
     const cities = region.cities ?? [];
     table.hidden = !cities.length;
     empty.hidden = Boolean(cities.length);
     empty.textContent = cities.length ? "" : "No populated places are listed.";
     document.getElementById("cities-title").closest("section").hidden = Boolean(region.unassigned);
+    const largest = Math.max(1, ...cities.map(city => city[1]));
     cities.forEach((city, index) => {
       const row = element("tr");
       row.dataset.index = String(index);
-      const name = element("td", "", city[0]);
+      const name = element("td");
+      const jump = element("button", "city-jump", city[0]);
+      jump.type = "button";
+      jump.title = `Center the globe on ${city[0]}`;
+      jump.setAttribute("aria-label", jump.title);
+      name.append(jump);
+      const population = element("td", "num population", integer.format(city[1]));
+      population.style.setProperty("--share", `${city[1] / largest * 100}%`);
       if (region.capital?.city === index) name.append(symbol("capital"), element("span", "sr-only", " (capital)"));
       row.append(
         element("td", "", String(index + 1)),
         name,
-        element("td", "num", integer.format(city[1])),
+        population,
         element("td", "num year", city[2] ? String(city[2]) : ""),
       );
-      rows.append(row);
+      cityRows.append(row);
     });
 
     const sources = document.getElementById("card-sources");
@@ -774,34 +790,45 @@
     cardBody.scrollTop = 0;
   }
 
-  // Point to a city on the globe while the reader hovers its row.
-  document.getElementById("city-rows").addEventListener("pointerover", event => {
-    const row = event.target.closest("tr");
-    if (!row) return;
-    activeCity = Number(row.dataset.index);
-    for (const other of row.parentElement.children) other.classList.toggle("is-active", other === row);
-    placeCityLabel();
+  // The pin and the table respond to either pointer or keyboard input.
+  function showCity(row) {
+    pointedMark = null;
+    activeCity = row ? Number(row.dataset.index) : -1;
+    for (const other of cityRows.children) other.classList.toggle("is-active", other === row);
+    if (!row) cityLabel.hidden = true;
     requestRender();
+  }
+
+  for (const type of ["pointerover", "focusin"]) {
+    cityRows.addEventListener(type, event => showCity(event.target.closest("tr")));
+  }
+  cityRows.addEventListener("pointerleave", () => showCity(cityRows.querySelector("tr:focus-within")));
+  cityRows.addEventListener("focusout", event => {
+    if (!cityRows.contains(event.relatedTarget)) showCity(null);
   });
-  document.getElementById("city-rows").addEventListener("pointerleave", event => {
-    activeCity = -1;
-    for (const row of event.currentTarget.children) row.classList.remove("is-active");
-    cityLabel.hidden = true;
-    requestRender();
+  cityRows.addEventListener("click", event => {
+    const row = event.target.closest(".city-jump")?.closest("tr");
+    if (!row) return;
+    showCity(row);
+    const city = regions[selected].cities[activeCity];
+    animateTo({ lambda: -city[4], phi: -city[3], ...centre() }, 500);
   });
 
   function placeCityLabel() {
-    applyView();
     const city = regions[selected]?.cities?.[activeCity];
     if (!city || !visible([city[4], city[3]])) {
       cityLabel.hidden = true;
       return;
     }
     const [x, y] = projection([city[4], city[3]]);
-    cityLabel.textContent = city[0];
+    if (x < 0 || x > size.width || y < 0 || y > size.height) {
+      cityLabel.hidden = true;
+      return;
+    }
+    if (cityLabel.textContent !== city[0]) cityLabel.textContent = city[0];
     cityLabel.hidden = false;
-    cityLabel.style.left = `${Math.round(Math.min(x + 8, labelLimit() - cityLabel.offsetWidth))}px`;
-    cityLabel.style.top = `${Math.round(y - 26)}px`;
+    cityLabel.style.left = `${Math.round(Math.max(4, Math.min(x + 8, labelLimit() - cityLabel.offsetWidth)))}px`;
+    cityLabel.style.top = `${Math.round(Math.max(4, y - 26))}px`;
   }
 
   /* Pointer input: drag to turn, pinch or scroll to zoom, click to select. */
@@ -843,7 +870,6 @@
       const perPixel = degrees / (size.radius * view.zoom);
       view.lambda = gesture.lambda + dx * perPixel;
       view.phi = Math.max(-90, Math.min(90, gesture.phi - dy * perPixel));
-      if (activeCity >= 0) placeCityLabel();
       moving = true;
       requestRender();
     }
@@ -921,9 +947,10 @@
   function pointAt(mark) {
     pointedMark = mark ?? null;
     const index = mark?.city ?? -1;
+    cityLabel.hidden = true;
     if (index === activeCity) return;
     activeCity = index;
-    for (const row of document.getElementById("city-rows").children) row.classList.toggle("is-active", Number(row.dataset.index) === index);
+    for (const row of cityRows.children) row.classList.toggle("is-active", Number(row.dataset.index) === index);
     requestRender();
   }
 
@@ -1016,7 +1043,6 @@
 
   new ResizeObserver(() => {
     measure();
-    if (activeCity >= 0) placeCityLabel();
     render();
   }).observe(stage);
   narrow.addEventListener("change", () => {
