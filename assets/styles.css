@@ -346,7 +346,7 @@
   opacity: .55;
 }
 .city-table .is-active .population::after { opacity: 1; }
-.city-jump {
+.place-jump, .city-jump {
   min-height: 0;
   padding: .12rem 0;
   border: 0;
@@ -359,7 +359,13 @@
   text-underline-offset: .18em;
   overflow-wrap: anywhere;
 }
-.city-jump:is(:hover, :focus-visible) { color: var(--blue-dark); text-decoration-color: currentColor; }
+.place-jump { padding: 0; }
+.card-facts dt:has(+ dd .place-jump:is(:hover, :focus-visible)),
+.card-facts dd:has(.place-jump:is(:hover, :focus-visible)) {
+  background: var(--surface-blue);
+  color: var(--blue-dark);
+}
+.place-jump:is(:hover, :focus-visible), .city-jump:is(:hover, :focus-visible) { color: var(--blue-dark); text-decoration-color: currentColor; }
 .city-table tbody tr.is-active { background: var(--surface-blue); }
 .city-table tbody tr:last-child td { border-bottom: 0; }
 /* In some countries none of the city estimates has a recorded year. */

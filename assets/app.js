@@ -55,6 +55,7 @@
   let hovered = null;
   let selected = null;
   let activeCity = -1;
+  let activePlace = null;
   let animation = null;
   let frame = 0;
   let returnFocus = null;
@@ -240,7 +241,7 @@
       markSmallRegion(selected);
       drawRiver(selected);
       drawPlaces();
-      if (activeCity >= 0 && !pointedMark) placeCityLabel();
+      if ((activeCity >= 0 || activePlace) && !pointedMark) placeLabel();
     }
 
     // Shade the limb so the disc reads as a sphere. Close views have no visible limb.
@@ -551,6 +552,7 @@
     }
     selected = id;
     activeCity = -1;
+    activePlace = null;
     cityLabel.hidden = true;
     pointedMark = null;
     fillCard(id, region);
@@ -581,6 +583,7 @@
     toggleCard(false);
     selected = null;
     activeCity = -1;
+    activePlace = null;
     cityLabel.hidden = true;
     select.value = "";
     window.JehlpUI?.enhance(select);
@@ -643,13 +646,44 @@
     return node;
   }
 
+  // Use the same supplied point for a card link and its symbol on the globe.
+  function placeButton(text, at) {
+    const button = element("button", "fact-text place-jump", text);
+    button.type = "button";
+    button.setAttribute("aria-label", `Show ${text} on the globe`);
+    const place = { text, at };
+    function show() {
+      pointedMark = null;
+      activePlace = place;
+      requestRender();
+    }
+    function hide() {
+      if (activePlace !== place) return;
+      activePlace = null;
+      cityLabel.hidden = true;
+      requestRender();
+    }
+    button.addEventListener("pointerenter", show);
+    button.addEventListener("pointerleave", () => {
+      if (document.activeElement !== button) hide();
+    });
+    button.addEventListener("focus", show);
+    button.addEventListener("blur", hide);
+    button.addEventListener("click", () => {
+      show();
+      animateTo({ lambda: -at[0], phi: -at[1], ...centre() }, 500);
+    });
+    return button;
+  }
+
   // A fact row: a label, a text value, a figure in a right-aligned column, and a note.
-  function fact(list, label, { text = "", figure = "", year = null, note = "", mark = null, empty = false }) {
+  function fact(list, label, { text = "", figure = "", year = null, note = "", mark = null, at = null, empty = false }) {
     const term = element("dt");
     if (mark) term.append(symbol(mark));
     term.append(label);
     const value = element("dd");
-    if (text) value.append(element("span", empty ? "fact-text fact-text--empty" : "fact-text", text));
+    if (text && at) value.append(placeButton(text, at));
+    else if (text) value.append(element("span", empty ? "fact-text fact-text--empty" : "fact-text", text));
     if (figure) {
       const cell = element("span", "fact-figure", figure);
       if (year) cell.append(element("span", "card-year", String(year)));
@@ -675,7 +709,11 @@
       fact(totals, "Population", region.population
         ? { figure: people(region.population.count), year: region.population.year } : noData);
       fact(totals, "GDP", region.gdp ? { figure: money(region.gdp.usd), year: region.gdp.year } : noData);
-      if (region.capital) fact(facts, "Capital", { text: region.capital.name, note: region.capital.note, mark: "capital" });
+      if (region.capital) {
+        const city = region.cities?.[region.capital.city];
+        const at = region.capital.at ?? (city && [city[4], city[3]]);
+        fact(facts, "Capital", { text: region.capital.name, note: region.capital.note, mark: "capital", at });
+      }
       if (region.government) fact(facts, "Government", { text: region.government.type, note: region.government.note });
       const founding = region.independence;
       if (founding) {
@@ -698,11 +736,11 @@
       } : noData);
       for (const [key, label] of [["highest", "Highest point"], ["lowest", "Lowest point"]]) {
         const point = region[key];
-        fact(facts, label, point ? { text: point.name, figure: metres(point.m), mark: point.at ? key : null } : noData);
+        fact(facts, label, point ? { text: point.name, figure: metres(point.m), at: point.at, mark: point.at ? key : null } : noData);
       }
       const lake = region.lake;
       fact(facts, "Largest lake", lake ? {
-        text: lake.name,
+        text: lake.name, at: lake.at,
         figure: area(lake),
         note: [lake.kind ? capital(lake.kind) : "", lake.shared?.length ? `Shared with ${lake.shared.join(", ")}` : "",
           lake.km2 === null ? "The area is not recorded" : ""].filter(Boolean).join(". "),
@@ -802,6 +840,7 @@
 
   // The pin and the table respond to either pointer or keyboard input.
   function showCity(row) {
+    activePlace = null;
     pointedMark = null;
     activeCity = row ? Number(row.dataset.index) : -1;
     for (const other of cityRows.children) other.classList.toggle("is-active", other === row);
@@ -824,20 +863,29 @@
     animateTo({ lambda: -city[4], phi: -city[3], ...centre() }, 500);
   });
 
-  function placeCityLabel() {
+  function placeLabel() {
     const city = regions[selected]?.cities?.[activeCity];
-    if (!city || !visible([city[4], city[3]])) {
+    const point = activePlace?.at ?? (city && [city[4], city[3]]);
+    if (!point || !visible(point)) {
       cityLabel.hidden = true;
       return;
     }
-    const [x, y] = projection([city[4], city[3]]);
+    const [x, y] = projection(point);
     if (x < 0 || x > size.width || y < 0 || y > size.height) {
       cityLabel.hidden = true;
       return;
     }
-    if (cityLabel.textContent !== city[0]) cityLabel.textContent = city[0];
+    if (activePlace) {
+      context.beginPath();
+      context.arc(x, y, 12, 0, 2 * Math.PI);
+      context.strokeStyle = colors.blue;
+      context.lineWidth = 2;
+      context.stroke();
+    }
+    const name = activePlace?.text ?? city[0];
+    if (cityLabel.textContent !== name) cityLabel.textContent = name;
     cityLabel.hidden = false;
-    cityLabel.style.left = `${Math.round(Math.max(4, Math.min(x + 8, labelLimit() - cityLabel.offsetWidth)))}px`;
+    cityLabel.style.left = `${Math.round(Math.max(4, Math.min(x + (activePlace ? 17 : 8), labelLimit() - cityLabel.offsetWidth)))}px`;
     cityLabel.style.top = `${Math.round(Math.max(4, y - 26))}px`;
   }
 
