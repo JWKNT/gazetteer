@@ -22,14 +22,14 @@
     <link rel="stylesheet" href="https://jehlp.net/site-theme/v2/base.css?v=20261009-reading-folio">
     <link rel="stylesheet" href="https://jehlp.net/site-theme/v2/components.css">
     <script src="https://jehlp.net/site-theme/v2/components.js" defer></script>
-    <link rel="stylesheet" href="assets/styles.css?v=20261129-no-footer">
+    <link rel="stylesheet" href="assets/styles.css?v=20261225-atlas">
     <script src="assets/vendor/d3-array.min.js" defer></script>
     <script src="assets/vendor/d3-geo.min.js" defer></script>
     <script src="assets/vendor/topojson-client.min.js" defer></script>
-    <script src="assets/app.js?v=20261129-no-footer" defer></script>
+    <script src="assets/app.js?v=20261225-atlas" defer></script>
   </head>
   <body data-site-tone="teal">
-    <a class="skip-link" href="#country-select">Skip to the country list</a>
+    <a class="skip-link" href="#country-field">Skip to the country list</a>
 
     <header class="site-header site-header--identity">
       <div class="site-brand"><img class="site-mark" src="assets/mark.png" width="32" height="32" alt=""><h1 class="site-title">Gazetteer</h1></div>
@@ -43,7 +43,8 @@
 
     <main id="main" class="atlas">
       <div class="atlas-tools">
-        <label class="ui-field country-field" for="country-select"><span class="sr-only">Country</span>
+        <div class="ui-field country-field" id="country-field">
+          <label class="sr-only" for="country-select">Country</label>
           <select id="country-select" name="country" data-ui-select>
             <option value="">Select a country</option>
             <!-- countries:start -->
@@ -290,13 +291,23 @@
             <option value="ZWE">Zimbabwe</option>
             <!-- countries:end -->
           </select>
-        </label>
+        </div>
         <div class="view-controls" role="group" aria-label="Globe view">
           <button type="button" data-zoom="-1" aria-label="Zoom out" title="Zoom out">−</button>
           <button type="button" data-zoom="1" aria-label="Zoom in" title="Zoom in">+</button>
           <button type="button" data-view="reset">Reset view</button>
         </div>
-        <p class="globe-status" id="globe-status" role="status" aria-live="polite">Loading the globe…</p>
+        <div class="globe-readout" id="globe-readout" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+            <circle cx="12" cy="12" r="7.5"/>
+            <path d="M12 0v8m0 8v8M0 12h8m8 0h8"/>
+          </svg>
+          <span class="sr-only">Globe center</span>
+          <span id="globe-center"></span>
+          <span class="sr-only">Zoom</span>
+          <span id="globe-zoom"></span>
+        </div>
+        <p class="globe-status" id="globe-status" role="status" aria-live="polite">Loading the globe.</p>
       </div>
 
       <div class="globe-stage" id="globe-stage">
@@ -309,26 +320,32 @@
             <h2 id="card-title" tabindex="-1"></h2>
             <button type="button" class="card-close" id="card-close" aria-label="Close country details">×</button>
           </div>
-          <div class="card-body">
+          <div class="card-index" role="group" aria-label="Go to section">
+            <button type="button" aria-controls="card-facts">Facts</button>
+            <button type="button" aria-controls="cities-title">Cities</button>
+            <button type="button" aria-controls="exports-title">Exports</button>
+            <button type="button" aria-controls="memberships-title">Memberships</button>
+          </div>
+          <div class="card-body" tabindex="0" role="region" aria-labelledby="card-title">
             <p class="card-note" id="card-note" hidden></p>
             <dl class="card-facts" id="card-facts"></dl>
-            <section class="card-section" aria-labelledby="memberships-title">
-              <h3 id="memberships-title">Memberships</h3>
-              <ul class="org-list" id="membership-list"></ul>
-              <p class="card-empty" id="memberships-empty" hidden>No membership in a major international organization.</p>
-            </section>
-            <section class="card-section" aria-labelledby="exports-title">
-              <h3 id="exports-title">Main exports <span class="card-year" id="exports-year"></span></h3>
-              <ol class="export-list" id="export-list"></ol>
-              <p class="card-empty" id="exports-empty" hidden>No export data.</p>
-            </section>
             <section class="card-section" aria-labelledby="cities-title">
-              <h3 id="cities-title">Most populous cities</h3>
+              <h3 id="cities-title" tabindex="-1">Most populous cities</h3>
               <table class="city-table" id="city-table">
                 <thead><tr><th scope="col"><span class="sr-only">Rank</span></th><th scope="col">City</th><th scope="col" class="num">Population</th><th scope="col" class="num">Year</th></tr></thead>
                 <tbody id="city-rows"></tbody>
               </table>
               <p class="card-empty" id="cities-empty" hidden></p>
+            </section>
+            <section class="card-section" aria-labelledby="exports-title">
+              <h3 id="exports-title" tabindex="-1">Main exports <span class="card-year" id="exports-year"></span></h3>
+              <ol class="export-list" id="export-list"></ol>
+              <p class="card-empty" id="exports-empty" hidden>No export data.</p>
+            </section>
+            <section class="card-section" aria-labelledby="memberships-title">
+              <h3 id="memberships-title" tabindex="-1">Memberships</h3>
+              <ul class="org-list" id="membership-list"></ul>
+              <p class="card-empty" id="memberships-empty" hidden>No membership in a major international organization.</p>
             </section>
             <p class="card-sources" id="card-sources"></p>
           </div>

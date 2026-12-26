@@ -40,6 +40,16 @@ test('data is written as text, not as markup', () => {
   assert.doesNotMatch(app, /innerHTML|insertAdjacentHTML|document\.write/);
 });
 
+test('each country section button targets one element inside the scroll region', () => {
+  const dialog = html.slice(html.indexOf('<dialog'), html.indexOf('</dialog>'));
+  const body = dialog.slice(dialog.indexOf('class="card-body"'));
+  const targets = [...dialog.matchAll(/<button [^>]*aria-controls="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(targets, ['card-facts', 'cities-title', 'exports-title', 'memberships-title']);
+  for (const id of targets) {
+    assert.equal(body.split(`id="${id}"`).length, 2, id);
+  }
+});
+
 test('original page text uses short sentences without semicolons', () => {
   const prose = html
     .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<option[\s\S]*?<\/option>/g, ' ')

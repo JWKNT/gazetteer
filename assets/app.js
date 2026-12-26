@@ -10,6 +10,11 @@
   const select = document.getElementById("country-select");
   const card = document.getElementById("country-card");
   const cardTitle = document.getElementById("card-title");
+  const cardBody = card.querySelector(".card-body");
+  const cardIndex = card.querySelector(".card-index");
+  const readout = document.getElementById("globe-readout");
+  const centerLabel = document.getElementById("globe-center");
+  const zoomLabel = document.getElementById("globe-zoom");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const narrow = window.matchMedia("(max-width: 42rem)");
 
@@ -128,10 +133,21 @@
     if (!frame) frame = requestAnimationFrame(render);
   }
 
+  // Read the center from the projection so the longitude wraps at the date line.
+  function showPosition() {
+    const [longitude, latitude] = projection.invert([view.cx, view.cy]);
+    const angle = (value, directions) => `${Math.abs(value).toFixed(1)}°${directions[value < 0 ? 1 : 0]}`;
+    const center = `${angle(latitude, "NS")}  ${angle(longitude, "EW")}`;
+    const zoom = `${view.zoom.toFixed(1)}×`;
+    if (centerLabel.textContent !== center) centerLabel.textContent = center;
+    if (zoomLabel.textContent !== zoom) zoomLabel.textContent = zoom;
+  }
+
   function render() {
     frame = 0;
     if (!land) return;
     applyView();
+    showPosition();
     const { ratio, width, height } = size;
     const scale = projection.scale();
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -517,7 +533,11 @@
     const region = regions[id];
     if (!region) return;
     const wasOpen = card.open;
-    returnFocus = from === "select" ? select : from === "pointer" || from === "keyboard" ? canvas : returnFocus;
+    if (from === "select") {
+      returnFocus = select.closest(".country-field").querySelector('[role="combobox"]') ?? select;
+    } else if (from !== "hash") {
+      returnFocus = canvas;
+    }
     selected = id;
     activeCity = -1;
     fillCard(id, region);
@@ -530,7 +550,8 @@
       window.JehlpUI?.enhance(select);
     }
     history.replaceState(null, "", `#${id}`);
-    status.textContent = `The card shows ${region.name}.`;
+    status.classList.add("sr-only");
+    status.textContent = `${region.name} selected.`;
     // Pointer selection keeps focus on the globe. Keyboard and list selection move focus to the card.
     if (from === "pointer") canvas.focus({ preventScroll: true });
     else if (from !== "hash") cardTitle.focus({ preventScroll: true });
@@ -552,6 +573,7 @@
     window.JehlpUI?.enhance(select);
     history.replaceState(null, "", location.pathname + location.search);
     status.textContent = "";
+    status.classList.remove("sr-only");
     animateTo({ ...centre(), zoom: clampZoom(view.zoom) }, 450);
     (returnFocus ?? canvas).focus({ preventScroll: true });
   }
@@ -748,7 +770,8 @@
       const religionSource = region.religion ? `Religion: ${region.religion.source}. ` : "";
       sources.textContent = `${gdpSource}${religionSource}${disasterSource}Cities and capital: GeoNames and Wikidata. Other values: The World Factbook and Wikidata.`;
     }
-    card.querySelector(".card-body").scrollTop = 0;
+    cardIndex.hidden = Boolean(region.unassigned);
+    cardBody.scrollTop = 0;
   }
 
   // Point to a city on the globe while the reader hovers its row.
@@ -932,7 +955,10 @@
       Enter: () => {
         const id = pick(view.cx, view.cy);
         if (id) selectRegion(id, { from: "keyboard", move: false });
-        else status.textContent = "No country is at the center of the globe.";
+        else {
+          status.classList.remove("sr-only");
+          status.textContent = "No country is at the center of the globe.";
+        }
       },
     };
     const action = keys[event.key];
@@ -956,6 +982,15 @@
 
   /* Controls */
   document.getElementById("card-close").addEventListener("click", closeCard);
+  cardIndex.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    // Scroll only the card. The URL continues to identify the country.
+    const target = document.getElementById(button.getAttribute("aria-controls"));
+    const start = target.id === "card-facts";
+    cardBody.scrollTop = start ? 0 : target.offsetTop;
+    (start ? cardBody : target).focus({ preventScroll: true });
+  });
   for (const button of document.querySelectorAll("[data-zoom]")) {
     button.addEventListener("click", () => zoomBy(Number(button.dataset.zoom) > 0 ? 1.6 : 1 / 1.6));
   }
@@ -1035,6 +1070,7 @@
         disputed: topojson.feature(simple, simple.objects.disputed),
       };
       status.textContent = "";
+      readout.hidden = false;
       render();
       const id = location.hash.slice(1);
       if (regions[id]) selectRegion(id, { from: "hash" });
